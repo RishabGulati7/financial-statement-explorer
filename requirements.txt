@@ -1,0 +1,7 @@
+pymupdf4llm
+langchain-core
+langchain-experimental==0.4.2
+langchain-huggingface
+sentence-transformers
+numpy<2
+transformers==4.57.6
