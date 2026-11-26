@@ -1,5 +1,6 @@
 from pathlib import Path
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
 from langchain_experimental.text_splitter import SemanticChunker
 
 from dotenv import load_dotenv
@@ -12,10 +13,10 @@ def read_markdown(markdown_file_path: str) -> str:
 
 def generate_chunks(
         markdown_file_path:str,
-        embeddings
+        embeddings: Embeddings
 ) -> list[Document]:
 
-    markdown_data = read_markdown(markdown_file_path)
+    markdown_data = read_markdown(markdown_file_path)[:50000]
     
     splitter  = SemanticChunker(
         embeddings=embeddings,
@@ -27,14 +28,10 @@ def generate_chunks(
 
 if __name__ == "__main__":
 
-    from langchain_huggingface import HuggingFaceEmbeddings
+    
+    from models.embeddings import get_embedding_model
 
-    embeddings = HuggingFaceEmbeddings(
-        model_name="BAAI/bge-base-en-v1.5",
-        cache_folder=str(Path(__file__).resolve().parents[2] / ".models"),
-        model_kwargs={"device":"cpu"},
-        encode_kwargs={"normalize_embeddings": True}
-    )
+    embeddings = get_embedding_model()
     print("Loaded Embedding Model")
 
     markdown_file_path = str(Path(__file__).resolve().parents[2] / "data/markdown/2024_Apple.md")

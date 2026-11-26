@@ -5,3 +5,5 @@ langchain-huggingface
 sentence-transformers
 numpy<2
 transformers==4.57.6
+chromadb>=1.0
+python-dotenv
