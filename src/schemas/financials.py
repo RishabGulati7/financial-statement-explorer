@@ -73,9 +73,12 @@ class BalanceSheet(BaseModel):
     total_debt: float | None = Field(
         None,
         description=(
-            "Total borrowings: short-term plus long-term debt, including the "
-            "current portion of long-term debt, excluding lease liabilities. "
-            "Use a reported total if one exists; otherwise null."
+            "Total borrowings: short-term borrowings (including commercial "
+            "paper) plus the current portion of long-term debt plus "
+            "non-current long-term debt, excluding lease liabilities. "
+            "Compute it as the sum of these balance sheet lines; a component "
+            "that is not reported counts as zero. Null if the balance sheet "
+            "reports no debt lines at all."
         ),
     )
     cash_and_equivalents: float | None = Field(

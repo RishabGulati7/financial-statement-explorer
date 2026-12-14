@@ -58,7 +58,8 @@ EXTRACTION RULES:
 - Return null when a line item is not reported as a single
   value. Do not compute it from other line items (for
   example, do not compute total liabilities as total assets
-  minus total equity).
+  minus total equity). The only exception is total_debt,
+  which is computed as described in its field description.
 - Return null for unavailable or ambiguous financial metrics.
 - Never substitute zero for missing information.
 - Do not estimate or fabricate values.

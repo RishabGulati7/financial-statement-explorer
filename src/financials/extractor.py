@@ -22,4 +22,15 @@ def extract_financials(
     )
 
     return financial_report
-    
+
+
+if __name__ == "__main__":
+
+    from pathlib import Path
+
+    print("Extracting Report")
+    markdown_text = Path("data/markdown/2024_Apple.md").read_text(encoding="utf-8")
+    financial_report = extract_financials(markdown_text)
+
+    print("Report Extracted")
+    print(financial_report.model_dump_json())
