@@ -130,6 +130,47 @@ class CashFlowStatement(BaseModel):
     )
 
 
+KeyFactorCategory = Literal[
+    "business",
+    "revenue_driver",
+    "segment",
+    "prior_year_comparison",
+    "profitability",
+    "liquidity",
+    "cash_flow",
+    "capital_allocation",
+    "notable_item",
+    "outlook",
+    "risk",
+]
+
+
+class KeyFactor(BaseModel):
+    category: KeyFactorCategory = Field(
+        description="The aspect of the business or results this fact relates to.",
+    )
+    statement: str = Field(
+        description=(
+            "One factual sentence from the report, with amounts, percentages "
+            "and units as stated, e.g. 'Subscription revenue rose 12% to "
+            "$4.1 billion, driven by higher average pricing.' Facts and "
+            "management's stated explanations only; no interpretation."
+        ),
+    )
+    source_section: str = Field(
+        description=(
+            "Report section the fact comes from, e.g. 'MD&A - Segment "
+            "Operating Performance'."
+        ),
+    )
+
+
+def key_factor_id(index: int) -> str:
+    """Citation ID of the key factor at ``index`` (F1, F2, ...)."""
+
+    return f"F{index + 1}"
+
+
 class FinancialReport(BaseModel):
     company: str = Field(description="Legal name of the reporting company.")
     ticker: str | None = Field(
@@ -162,3 +203,20 @@ class FinancialReport(BaseModel):
     income_statement: IncomeStatement
     balance_sheet: BalanceSheet
     cash_flow_statement: CashFlowStatement
+
+    key_factors: list[KeyFactor] = Field(
+        description=(
+            "20-40 factual points from the report's narrative sections that "
+            "explain this year's results and financial position. Cover every "
+            "category the report supports."
+        ),
+    )
+
+    def key_factors_by_id(self) -> dict[str, KeyFactor]:
+        """Key factors keyed by citation ID (F1, F2, ... in list order).
+
+        Insights cite these IDs as evidence; the dashboard can use this to
+        resolve an insight's evidence back to the underlying facts.
+        """
+
+        return {key_factor_id(i): factor for i, factor in enumerate(self.key_factors)}

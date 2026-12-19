@@ -8,12 +8,18 @@ from pydantic import BaseModel
 
 load_dotenv()
 
+def get_model_name() -> str:
+    return os.environ["CLAUDE_MODEL"]
+
+
+# One shared client: it is thread-safe and reuses connections across calls.
+@lru_cache(maxsize=1)
 def get_llm_client() -> Anthropic:
 
     client = Anthropic(
         api_key=os.environ["ANTHROPIC_API_KEY"],
         max_retries=3,
-        timeout=180.0   
+        timeout=600.0   
     )
 
     return client
@@ -36,7 +42,7 @@ def generate_structured_output(
     '''
 
     response = client.messages.parse(
-        model=os.environ["CLAUDE_MODEL"],
+        model=get_model_name(),
         max_tokens=max_tokens,
         system=system_prompt,
         messages=[

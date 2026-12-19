@@ -18,7 +18,7 @@ def extract_financials(
         system_prompt=FINANCIAL_EXTRACTION_PROMPT,
         user_prompt=user_prompt,
         output_schema=FinancialReport,
-        max_tokens=4096        
+        max_tokens=16000
     )
 
     return financial_report

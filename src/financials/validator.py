@@ -120,6 +120,12 @@ def _metadata_checks(
     if not report.company.strip():
         errors.append("company is empty")
 
+    if not report.key_factors:
+        errors.append(
+            "no key factors extracted; a summary would have no evidence "
+            "to back its insights"
+        )
+
     if not re.fullmatch(r"[A-Z]{3}", report.currency):
         errors.append(
             f"currency ({report.currency!r}) is not a 3-letter ISO 4217 code"
