@@ -13,42 +13,12 @@ OUTPUT_DIR = PROJECT_ROOT / "data" / "financials"
 
 logger = logging.getLogger(__name__)
 
-def run_financial_extractor(
-        markdown_path: Path
-) -> dict:
 
-    markdown_text = markdown_path.read_text(encoding="utf-8")
-    
-    logger.info("Extracting Financial Report from markdown file")
-    financial_report = extract_financials(markdown_text)
-    logger.info("Financial Report extracted")
+def _save(
+        result: dict,
+        output_path: Path
+) -> None:
 
-    logger.info("Validating extracted Financial Report")
-    errors, _ = validate_financials(financial_report)
-    logger.info("Financial Report Validation complete")
-    if errors:
-        raise FinancialValidationError(errors)
-
-    logger.info("Calculating derived metrics")
-    metrics = calculate_metrics(financial_report)
-    logger.info("Metrics derived")
-
-    logger.info("Generating financial summary")
-    summary = summarize_financials(financial_report, metrics)
-    logger.info("Financial summary generated ")
-
-    result = {
-        "financial_report": financial_report.model_dump(
-            mode="json"
-        ),
-        "calculated_metrics": metrics,
-        "summary": summary.model_dump(
-            mode="json"
-        ),
-        "source_file": markdown_path.name
-    }
-
-    output_path = OUTPUT_DIR / markdown_path.stem / str(financial_report.fiscal_year) / "_financial_analysis.json"
     output_path.parent.mkdir(
         parents=True,
         exist_ok=True
@@ -57,6 +27,61 @@ def run_financial_extractor(
         json.dumps(result, indent=2, ensure_ascii=False),
         encoding="utf-8"
     )
+
+
+def run_financial_extractor(
+        markdown_path: Path
+) -> dict:
+
+    markdown_text = markdown_path.read_text(encoding="utf-8")
+
+    logger.info("Extracting Financial Report from markdown file")
+    financial_report = extract_financials(markdown_text)
+    logger.info("Financial Report extracted")
+
+    output_path = OUTPUT_DIR / markdown_path.stem / financial_report.fiscal_year / "_financial_analysis.json"
+
+    result: dict = {
+        "source_file": markdown_path.name,
+        "status": "extracted",
+        "financial_report": financial_report.model_dump(
+            mode="json"
+        ),
+    }
+
+    logger.info("Validating extracted Financial Report")
+    errors, warnings = validate_financials(financial_report)
+    result["validation_errors"] = errors
+    result["validation_warnings"] = warnings
+    logger.info("Financial Report Validation complete")
+
+    if errors:
+        result["status"] = "validation_failed"
+        _save(result, output_path)
+        logger.error("Validation failed; extraction saved to %s", output_path)
+        raise FinancialValidationError(errors)
+
+    logger.info("Calculating derived metrics")
+    metrics = calculate_metrics(financial_report)
+    result["calculated_metrics"] = metrics
+    logger.info("Metrics derived")
+
+    logger.info("Generating financial summary")
+    try:
+        summary = summarize_financials(financial_report, metrics)
+    except Exception as error:
+        result["status"] = "summary_failed"
+        result["summary_error"] = f"{type(error).__name__}: {error}"
+        _save(result, output_path)
+        logger.error("Summarization failed; extraction and metrics saved to %s", output_path)
+        raise
+    logger.info("Financial summary generated")
+
+    result["summary"] = summary.model_dump(
+        mode="json"
+    )
+    result["status"] = "complete"
+    _save(result, output_path)
 
     return result
 
